@@ -7,7 +7,9 @@ import com.google.inject.Scopes;
 import com.thewinterframework.command.config.CommandConfigurationRegistrar;
 import com.thewinterframework.command.config.CommandManagerConfiguration;
 import com.thewinterframework.command.decorator.AnnotationParserDecorator;
+import com.thewinterframework.component.ComponentModule;
 import com.thewinterframework.plugin.WinterPlugin;
+import com.thewinterframework.plugin.module.PluginModule;
 import com.thewinterframework.wire.module.AbstractProcessorModule;
 import io.leangen.geantyref.GenericTypeReflector;
 import io.leangen.geantyref.TypeToken;
@@ -20,6 +22,7 @@ import org.incendo.cloud.parser.ParserDescriptor;
 
 import java.util.Comparator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -36,6 +39,12 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
 
     protected CommandModule() {
         super(CommandComponent.class);
+    }
+
+    /** Commands may use any component, so they are created and registered once components are enabled. */
+    @Override
+    public List<Class<? extends PluginModule>> depends(final WinterPlugin plugin) {
+        return List.of(ComponentModule.class);
     }
 
     @Override

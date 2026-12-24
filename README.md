@@ -6,9 +6,9 @@ Integrates [Incendo Cloud](https://cloud.incendo.org/) with Winter components an
 
 | Artifact | Contents | Command sender |
 | --- | --- | --- |
-| `com.thewinterframework:command-core:4.0.0` | `@CommandComponent`, generic extensions, and shared registration | Generic (`C`) |
-| `com.thewinterframework:command-paper:4.0.0` | Command manager, annotation parser, and Winter processor for Paper | `org.incendo.cloud.paper.util.sender.Source` |
-| `com.thewinterframework:command-velocity:4.0.0` | Command manager, annotation parser, and Winter processor for Velocity | `com.velocitypowered.api.command.CommandSource` |
+| `com.thewinterframework:command-core:5.0.0` | `@CommandComponent`, generic extensions, and shared registration | Generic (`C`) |
+| `com.thewinterframework:command-paper:5.0.0` | Command manager, annotation parser, and Winter processor for Paper | `org.incendo.cloud.paper.util.sender.Source` |
+| `com.thewinterframework:command-velocity:5.0.0` | Command manager, annotation parser, and Winter processor for Velocity | `com.velocitypowered.api.command.CommandSource` |
 
 Each adapter includes `command-core` transitively. Use one adapter per plugin and annotation processor path. The core module and Velocity adapter have no dependencies on Bukkit or Paper.
 
@@ -16,7 +16,7 @@ Each adapter includes `command-core` transitively. Use one adapter per plugin an
 
 | Dependency | Version |
 | --- | --- |
-| Winter Core / Paper / Velocity | `3.0.0` |
+| Winter Core / Paper / Velocity | `4.0.0` |
 | Cloud Core / Annotations | `2.1.0` |
 | Cloud Paper / Velocity | `2.0.1` |
 | Velocity API used for compilation | `3.4.0-SNAPSHOT` |
@@ -27,7 +27,7 @@ Cloud versions its [core and annotations](https://github.com/Incendo/cloud/relea
 
 ## Installation
 
-The following examples use Gradle Kotlin DSL and Maven Central coordinates for Winter `3.0.0` and Winter Command `4.0.0`.
+The following examples use Gradle Kotlin DSL and Maven Central coordinates for Winter `4.0.0` and Winter Command `5.0.0`.
 
 ```kotlin
 repositories {
@@ -52,15 +52,15 @@ java {
 }
 
 dependencies {
-    implementation("com.thewinterframework:paper:3.0.0")
-    annotationProcessor("com.thewinterframework:paper:3.0.0")
+    implementation("com.thewinterframework:paper:4.0.0")
+    annotationProcessor("com.thewinterframework:paper:4.0.0")
 
-    implementation("com.thewinterframework:command-paper:4.0.0")
-    annotationProcessor("com.thewinterframework:command-paper:4.0.0")
+    implementation("com.thewinterframework:command-paper:5.0.0")
+    annotationProcessor("com.thewinterframework:command-paper:5.0.0")
 }
 ```
 
-The plugin must extend `PaperWinterPlugin` and declare `@WinterBootPlugin`. `PaperCommandModule` creates the command manager during plugin enable using `PaperCommandManager.buildOnEnable`. This adapter targets Paper **26.2** with Winter **3.0.0** and Java **25**.
+The plugin must extend `PaperWinterPlugin` and declare `@WinterBootPlugin`. `PaperCommandModule` creates the command manager during plugin enable using `PaperCommandManager.buildOnEnable`. This adapter targets Paper **26.2** with Winter **4.0.0** and Java **25**.
 
 ```java
 import com.thewinterframework.command.CommandComponent;
@@ -82,13 +82,13 @@ You can inject `PaperCommandManager<Source>`, `CommandManager<Source>`, and `Ann
 
 ```kotlin
 dependencies {
-    implementation("com.thewinterframework:velocity:3.0.0")
-    annotationProcessor("com.thewinterframework:velocity:3.0.0")
+    implementation("com.thewinterframework:velocity:4.0.0")
+    annotationProcessor("com.thewinterframework:velocity:4.0.0")
     compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
     annotationProcessor("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
 
-    implementation("com.thewinterframework:command-velocity:4.0.0")
-    annotationProcessor("com.thewinterframework:command-velocity:4.0.0")
+    implementation("com.thewinterframework:command-velocity:5.0.0")
+    annotationProcessor("com.thewinterframework:command-velocity:5.0.0")
 }
 ```
 
@@ -134,6 +134,14 @@ public final class Commands implements CommandManagerConfiguration<CommandSource
 ```
 
 Parsers, parameter injectors, and decorators are registered first. Configurations are then applied, followed by annotation parsing for commands. Use constructor injection for component dependencies. Command managers use `ExecutionCoordinator.simpleCoordinator()`; handlers must respect the platform's threading requirements.
+
+## Migration from Command 4.x
+
+Command 5.0.0 requires Winter 4.0.0 on both the dependency and annotation processor paths. Both are in development; the latest releases are Command 4.0.0 and Winter 3.0.0.
+
+- Commands are created and registered after components are enabled. A component that needs its commands registered in `@OnEnable` must use `onPluginEnable` instead.
+- If a component fails to enable, the plugin fails and its commands are not registered.
+- `@RequiresPlugin` now works on command components on Paper.
 
 ## Migration from Command 3.x / Winter 2.x
 

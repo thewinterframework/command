@@ -4,6 +4,7 @@ import com.google.inject.Guice;
 import com.google.inject.TypeLiteral;
 import com.thewinterframework.command.config.CommandManagerConfiguration;
 import com.thewinterframework.command.decorator.AnnotationParserDecorator;
+import com.thewinterframework.component.ComponentModule;
 import com.thewinterframework.plugin.WinterPlugin;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
@@ -26,6 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class CommandModuleTest {
+    @Test
+    void runsAfterComponents() {
+        assertEquals(List.of(ComponentModule.class), new TestModule().depends(mock(WinterPlugin.class)));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void selectsAComponentMapperAndFallsBackToThePlatformMapper() {

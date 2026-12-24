@@ -10,7 +10,7 @@ import javax.lang.model.element.TypeElement;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Generates command wires through Winter 3's processor extension SPI. */
+/** Generates command wires through Winter's processor extension SPI. */
 public abstract class CommandWireProcessor implements WinterProcessorExtension {
     private final Set<String> classes = new TreeSet<>();
 
@@ -30,7 +30,7 @@ public abstract class CommandWireProcessor implements WinterProcessorExtension {
     public final void process(final TypeElement annotation, final Set<? extends Element> elements,
                               final ProcessorContext context) {
         elements.stream().filter(element -> element.getKind().isClass())
-                .map(element -> element.asType() + ".class").forEach(classes::add);
+                .map(element -> ((TypeElement) element).getQualifiedName() + ".class").forEach(classes::add);
     }
 
     @Override
