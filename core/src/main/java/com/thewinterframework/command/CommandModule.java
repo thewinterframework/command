@@ -80,9 +80,8 @@ public abstract class CommandModule<C> implements PluginModule {
         final var components = enabledCommands.all();
         components.forEach(this::registerExtensions);
         configurationRegistrar.configure(commandManager);
-        for (final var component : components) {
-            annotationParser.parse(component);
-        }
+        // All together, so that a command can use the suggestions and parsers that another class declares.
+        annotationParser.parse(components);
         return true;
     }
 

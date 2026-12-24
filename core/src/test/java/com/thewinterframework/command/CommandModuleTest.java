@@ -38,6 +38,7 @@ import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.incendo.cloud.annotations.Argument;
 import org.incendo.cloud.annotations.Command;
+import org.incendo.cloud.annotations.suggestion.Suggestions;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.context.CommandInput;
 import org.incendo.cloud.execution.ExecutionCoordinator;
@@ -97,6 +98,15 @@ public class CommandModuleTest {
         assertTrue(plugin.start());
 
         assertNull(manager(plugin).commandTree().getNamedNode("discarded"));
+        assertTrue(plugin.stop());
+    }
+
+    @Test
+    void aCommandUsesSuggestionsDeclaredByAClassThatComesLater() {
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+
+        assertNotNull(manager(plugin).commandTree().getNamedNode("paint"));
         assertTrue(plugin.stop());
     }
 
@@ -254,6 +264,24 @@ public class CommandModuleTest {
         @Override
         public void decorate(final @NotNull AnnotationParser<Sender> parser) {
             decorated = true;
+        }
+    }
+
+    @CommandComponent
+    public static final class PaintCommand {
+        @Command("paint <color>")
+        public void paint(
+                final @NotNull Sender sender,
+                @Argument(value = "color", suggestions = "colors") final @NotNull String color) {}
+    }
+
+    /** Named so that it is found after the command that uses it. */
+    @CommandComponent
+    public static final class ZColorSuggestions {
+        @Suggestions("colors")
+        public @NotNull List<String> colors(
+                final @NotNull CommandContext<Sender> context, final @NotNull String input) {
+            return List.of("red", "blue");
         }
     }
 

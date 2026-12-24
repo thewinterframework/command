@@ -2,15 +2,15 @@
 
 Integrates [Incendo Cloud](https://cloud.incendo.org/) with Winter components and dependency injection for **Paper** and **Velocity**. Core and Velocity require **Java 21**; Paper requires **Java 25**.
 
-Part of [The Winter Framework](https://github.com/thewinterframework/winter/tree/4.0.0). Command `5.0.0` requires Winter 4; for Winter 3, use [Command `4.0.0`](https://github.com/thewinterframework/command/tree/c77f6ba98e).
+Part of [The Winter Framework](https://github.com/thewinterframework/winter/tree/4.0.0). Command `5.0.1` requires Winter 4; for Winter 3, use [Command `4.0.0`](https://github.com/thewinterframework/command/tree/c77f6ba98e).
 
 ## Modules
 
 | Artifact | Contents | Command sender |
 | --- | --- | --- |
-| `com.thewinterframework:command-core:5.0.0` | `@CommandComponent`, generic extensions, and shared registration | Generic (`C`) |
-| `com.thewinterframework:command-paper:5.0.0` | Command manager, annotation parser, and Winter processor for Paper | `org.incendo.cloud.paper.util.sender.Source` |
-| `com.thewinterframework:command-velocity:5.0.0` | Command manager, annotation parser, and Winter processor for Velocity | `com.velocitypowered.api.command.CommandSource` |
+| `com.thewinterframework:command-core:5.0.1` | `@CommandComponent`, generic extensions, and shared registration | Generic (`C`) |
+| `com.thewinterframework:command-paper:5.0.1` | Command manager, annotation parser, and Winter processor for Paper | `org.incendo.cloud.paper.util.sender.Source` |
+| `com.thewinterframework:command-velocity:5.0.1` | Command manager, annotation parser, and Winter processor for Velocity | `com.velocitypowered.api.command.CommandSource` |
 
 Each adapter includes `command-core` transitively. Use one adapter per plugin and annotation processor path. The core module and Velocity adapter have no dependencies on Bukkit or Paper.
 
@@ -29,7 +29,7 @@ Cloud versions its [core and annotations](https://github.com/Incendo/cloud/relea
 
 ## Installation
 
-The following examples use Gradle Kotlin DSL and the coordinates of Winter `4.0.0` and Winter Command `5.0.0`.
+The following examples use Gradle Kotlin DSL and the coordinates of Winter `4.0.0` and Winter Command `5.0.1`.
 
 ```kotlin
 repositories {
@@ -57,8 +57,8 @@ dependencies {
     implementation("com.thewinterframework:paper:4.0.0")
     annotationProcessor("com.thewinterframework:paper:4.0.0")
 
-    implementation("com.thewinterframework:command-paper:5.0.0")
-    annotationProcessor("com.thewinterframework:command-paper:5.0.0")
+    implementation("com.thewinterframework:command-paper:5.0.1")
+    annotationProcessor("com.thewinterframework:command-paper:5.0.1")
 }
 ```
 
@@ -89,8 +89,8 @@ dependencies {
     compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
     annotationProcessor("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
 
-    implementation("com.thewinterframework:command-velocity:5.0.0")
-    annotationProcessor("com.thewinterframework:command-velocity:5.0.0")
+    implementation("com.thewinterframework:command-velocity:5.0.1")
+    annotationProcessor("com.thewinterframework:command-velocity:5.0.1")
 }
 ```
 
@@ -141,7 +141,7 @@ Registration starts once all components are enabled. Parsers, parameter injector
 
 ## Migration from Command 4.x
 
-Command 5.0.0 requires Winter 4.0.0 on both the dependency and annotation processor paths.
+Command 5.0.1 requires Winter 4.0.0 on both the dependency and annotation processor paths.
 
 - `@CommandComponent` is now a `@Component` stereotype, so adding `@Component` or `@Service` to the class is redundant.
 - Command classes are created together with the other components, before any `@OnEnable` runs. Do not read state that another component prepares in `@OnEnable` from the constructor; use `@OnEnable` with `@LoadAfter`, or read it when the command runs.
