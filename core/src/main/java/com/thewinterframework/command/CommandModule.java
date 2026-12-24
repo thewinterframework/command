@@ -11,7 +11,6 @@ import com.thewinterframework.component.ComponentModule;
 import com.thewinterframework.component.meta.ComponentDescriptor;
 import com.thewinterframework.plugin.WinterPlugin;
 import com.thewinterframework.plugin.module.PluginModule;
-import com.thewinterframework.processor.module.ProcessorModule;
 import io.leangen.geantyref.GenericTypeReflector;
 import io.leangen.geantyref.TypeToken;
 import java.util.Comparator;
@@ -30,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <C> the command sender type
  */
-public abstract class CommandModule<C> implements ProcessorModule {
+public abstract class CommandModule<C> implements PluginModule {
     // Winter creates modules before the injector exists, so they cannot use constructor injection.
     @Inject
     private @NotNull CommandManager<C> commandManager;
