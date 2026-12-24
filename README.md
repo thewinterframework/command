@@ -2,6 +2,8 @@
 
 Integrates [Incendo Cloud](https://cloud.incendo.org/) with Winter components and dependency injection for **Paper** and **Velocity**. Core and Velocity require **Java 21**; Paper requires **Java 25**.
 
+Part of [The Winter Framework](https://github.com/thewinterframework/winter/tree/4.0.0). Command `5.0.0` is in development and not on Maven Central yet; for Winter 3, use `4.0.0` from the [`master` branch](https://github.com/thewinterframework/command/tree/master).
+
 ## Modules
 
 | Artifact | Contents | Command sender |
@@ -23,11 +25,11 @@ Each adapter includes `command-core` transitively. Use one adapter per plugin an
 | Paper API used for compilation | `26.2.build.134-stable` |
 | Adventure | `5.2.0` |
 
-Cloud versions its [core and annotations](https://github.com/Incendo/cloud/releases) independently from its [Minecraft integrations](https://github.com/Incendo/cloud-minecraft/releases). Dependency versions are centralized in `gradle.properties`.
+Cloud versions its [core and annotations](https://github.com/Incendo/cloud/releases) independently from its [Minecraft integrations](https://github.com/Incendo/cloud-minecraft/releases). Dependency versions are centralized in `gradle/libs.versions.toml`.
 
 ## Installation
 
-The following examples use Gradle Kotlin DSL and Maven Central coordinates for Winter `4.0.0` and Winter Command `5.0.0`.
+The following examples use Gradle Kotlin DSL and the coordinates of Winter `4.0.0` and Winter Command `5.0.0`.
 
 ```kotlin
 repositories {
@@ -60,7 +62,7 @@ dependencies {
 }
 ```
 
-The plugin must extend `PaperWinterPlugin` and declare `@WinterBootPlugin`. `PaperCommandModule` creates the command manager during plugin enable using `PaperCommandManager.buildOnEnable`. This adapter targets Paper **26.2** with Winter **4.0.0** and Java **25**.
+The plugin must extend `PaperWinterPlugin` and declare `@WinterBootPlugin`. `PaperCommandModule` creates the command manager during plugin enable, after components are enabled, using `PaperCommandManager.buildOnEnable`. This adapter targets Paper **26.2** with Winter **4.0.0** and Java **25**.
 
 ```java
 import com.thewinterframework.command.CommandComponent;
@@ -164,13 +166,13 @@ The 3.x line changes artifact coordinates and extension contracts:
 ## Building and publishing locally
 
 ```powershell
-.\gradlew.bat clean build
-.\gradlew.bat publishToMavenLocal
+.\gradlew.bat spotlessApply build --include-build ..\winter
+.\gradlew.bat publishToMavenLocal --include-build ..\winter
 ```
 
 Build with the included Gradle 9.1.0 wrapper and JDK 21 and JDK 25 available for the module toolchains.
 
-For an unpublished Winter version in a sibling checkout, validate with `.\gradlew.bat build --include-build ..\winter`.
+`--include-build ..\winter` uses a sibling checkout of the Winter `4.0.0` branch and is needed until that version is published. The build fails if code is not formatted; `spotlessApply` formats it with Palantir Java Format. Shared build settings live in `build-logic`.
 
 On Linux and macOS, use `./gradlew`. The build generates binary, source, and Javadoc JARs in `core/build/libs`, `paper/build/libs`, and `velocity/build/libs`. Published artifacts are named `command-core`, `command-paper`, and `command-velocity`.
 
