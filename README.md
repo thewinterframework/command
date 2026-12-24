@@ -115,7 +115,9 @@ You can inject `VelocityCommandManager<CommandSource>`, `CommandManager<CommandS
 
 ## Command extensions
 
-Winter discovers classes annotated with `@CommandComponent` and resolves their dependencies through the plugin injector. In addition to commands declared with Cloud annotations, it supports:
+`@CommandComponent` is a Winter `@Component` stereotype. Command classes are singletons with constructor injection, and everything that works in a component works in them: `@OnEnable`, `@OnReload`, `@OnDisable`, `@RepeatingTask`, `@ScheduledAt`, `@LoadAfter`, conditions, and interceptors. The class must be public and concrete, and it always loads synchronously. A command class that a condition or interceptor discards is not registered.
+
+In addition to commands declared with Cloud annotations, it supports:
 
 - `ArgumentParser<C, T>`: registers a parser for `T`, including inherited implementations.
 - `ParameterInjector<C, T>`: registers parameter injection for `T`.
@@ -135,15 +137,20 @@ public final class Commands implements CommandManagerConfiguration<CommandSource
 }
 ```
 
-Parsers, parameter injectors, and decorators are registered first. Configurations are then applied, followed by annotation parsing for commands. Use constructor injection for component dependencies. Command managers use `ExecutionCoordinator.simpleCoordinator()`; handlers must respect the platform's threading requirements.
+Registration starts once all components are enabled. Parsers, parameter injectors, and decorators are registered first. Configurations are then applied, followed by annotation parsing for commands. Use constructor injection for component dependencies. Command managers use `ExecutionCoordinator.simpleCoordinator()`; handlers must respect the platform's threading requirements.
 
 ## Migration from Command 4.x
 
 Command 5.0.0 requires Winter 4.0.0 on both the dependency and annotation processor paths. Both are in development; the latest releases are Command 4.0.0 and Winter 3.0.0.
 
-- Commands are created and registered after components are enabled. A component that needs its commands registered in `@OnEnable` must use `onPluginEnable` instead.
+- `@CommandComponent` is now a `@Component` stereotype, so adding `@Component` or `@Service` to the class is redundant.
+- Command classes are created together with the other components, before any `@OnEnable` runs. Do not read state that another component prepares in `@OnEnable` from the constructor; use `@OnEnable` with `@LoadAfter`, or read it when the command runs.
+- Commands are registered after all components are enabled. A component that needs its commands registered in `@OnEnable` must use `onPluginEnable` instead.
 - If a component fails to enable, the plugin fails and its commands are not registered.
 - `@RequiresPlugin` now works on command components on Paper.
+- An `@External` command component is now loaded in every plugin that has its artifact on the `annotationProcessor` path. Remove any module that registered it by hand; that plugin also needs the command addon.
+- Command classes are listed in the generated `ComponentListWire`; `CommandComponentListWire` is gone. `CommandWireProcessor` is now `CommandModuleProcessor` and only selects the platform module.
+- `CommandModule` no longer has `enableComponent` or `activeComponents`. A test that registers commands by hand can call `CommandComponentHandler.onEnable` for each component before `CommandModule.onEnable`.
 
 ## Migration from Command 3.x / Winter 2.x
 

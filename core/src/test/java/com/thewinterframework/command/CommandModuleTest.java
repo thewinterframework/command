@@ -1,17 +1,37 @@
 package com.thewinterframework.command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import com.google.inject.Guice;
+import com.google.inject.Key;
+import com.google.inject.Provides;
+import com.google.inject.Singleton;
 import com.google.inject.TypeLiteral;
 import com.thewinterframework.command.config.CommandManagerConfiguration;
 import com.thewinterframework.command.decorator.AnnotationParserDecorator;
-import com.thewinterframework.component.ComponentModule;
-import com.thewinterframework.plugin.WinterPlugin;
+import com.thewinterframework.component.admission.ComponentDecision;
+import com.thewinterframework.component.annotation.InterceptedBy;
+import com.thewinterframework.component.annotation.SyncLoading;
+import com.thewinterframework.component.context.ComponentContext;
+import com.thewinterframework.component.interceptor.ComponentInterceptor;
+import com.thewinterframework.component.lifecycle.ComponentPhase;
+import com.thewinterframework.module.annotation.ModuleComponent;
+import com.thewinterframework.service.ReloadServiceManager;
+import com.thewinterframework.service.annotation.lifecycle.OnDisable;
+import com.thewinterframework.service.annotation.lifecycle.OnEnable;
+import com.thewinterframework.service.annotation.lifecycle.OnReload;
+import com.thewinterframework.service.annotation.scheduler.RepeatingTask;
+import com.thewinterframework.utils.TimeUnit;
+import com.thewinterframework.wire.condition.common.expression.RequiresExpr;
+import java.util.ArrayList;
 import java.util.List;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
@@ -27,71 +47,146 @@ import org.incendo.cloud.parser.ArgumentParseResult;
 import org.incendo.cloud.parser.ArgumentParser;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
-import org.slf4j.helpers.NOPLogger;
 
-class CommandModuleTest {
+/** Runs a plugin whose components are compiled with Winter's processor. Public because the generated index uses it. */
+public class CommandModuleTest {
     @Test
-    void runsAfterComponents() {
-        assertEquals(List.of(ComponentModule.class), new TestModule().depends(mock(WinterPlugin.class)));
+    void registersExtensionsAndExecutesAnAnnotatedCommand() {
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+        final var injector = plugin.getInjector();
+
+        assertTrue(injector.getInstance(Configuration.class).configured);
+        assertTrue(injector.getInstance(Decorator.class).decorated);
+        assertSame(injector.getInstance(TestCommand.class), injector.getInstance(TestCommand.class));
+        final var sender = new Sender();
+        manager(plugin).commandExecutor().executeCommand(sender, "echo hello").join();
+        assertEquals("hello:injected", sender.result);
+        assertTrue(plugin.stop());
+    }
+
+    @Test
+    void commandsUseLifecycleMethodsAndTasksLikeAnyComponent() {
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+        final var command = plugin.getInjector().getInstance(LifecycleCommand.class);
+
+        assertEquals(List.of("enable"), command.events);
+        verify(plugin.getScheduler()).runAtFixedRateSync(any(), eq(0L), eq(5L), eq(TimeUnit.SECONDS));
+        assertTrue(plugin.getInjector()
+                .getInstance(ReloadServiceManager.class)
+                .reload()
+                .result());
+        assertTrue(plugin.stop());
+        assertEquals(List.of("enable", "reload", "disable"), command.events);
+    }
+
+    @Test
+    void aFalseConditionKeepsTheCommandUnregistered() {
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+
+        assertNotNull(manager(plugin).commandTree().getNamedNode("echo"));
+        assertNull(manager(plugin).commandTree().getNamedNode("hidden"));
+        assertTrue(plugin.stop());
+    }
+
+    @Test
+    void aCommandDiscardedOnEnableStaysUnregistered() {
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+
+        assertNull(manager(plugin).commandTree().getNamedNode("discarded"));
+        assertTrue(plugin.stop());
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void selectsAComponentMapperAndFallsBackToThePlatformMapper() {
-        final var module = new TestModule();
-        final var injector = Guice.createInjector(module);
+        final var plugin = new TestPlugin();
+        assertTrue(plugin.start());
+        final var injector = plugin.getInjector();
         final SenderMapper<Integer, Sender> fallback = mock(SenderMapper.class);
-        assertSame(fallback, module.selectMapper(injector, fallback));
-        module.activate(CustomMapper.class);
-        assertSame(injector.getInstance(CustomMapper.class), module.selectMapper(injector, fallback));
+
+        assertSame(injector.getInstance(CustomMapper.class), new TestModule().senderMapper(injector, fallback));
+        assertSame(fallback, new TestModule().senderMapper(Guice.createInjector(), fallback));
+        assertTrue(plugin.stop());
     }
 
-    @Test
-    void registersExtensionsAndExecutesAnAnnotatedCommand() throws Exception {
-        final var manager = new TestManager();
-        final var parser = new AnnotationParser<>(manager, Sender.class);
-        final var module = new TestModule();
-        module.activate(
-                ValueParser.class, ValueInjector.class, Configuration.class, Decorator.class, TestCommand.class);
-        final var injector = Guice.createInjector(module, binder -> {
-            binder.bind(new TypeLiteral<CommandManager<Sender>>() {}).toInstance(manager);
-            binder.bind(new TypeLiteral<AnnotationParser<Sender>>() {}).toInstance(parser);
-        });
-        injector.injectMembers(module);
-        final var plugin = mock(WinterPlugin.class);
-        when(plugin.getInjector()).thenReturn(injector);
-        when(plugin.getSLF4JLogger()).thenReturn(NOPLogger.NOP_LOGGER);
-
-        assertTrue(module.onEnable(plugin));
-        assertTrue(injector.getInstance(Configuration.class).configured);
-        assertTrue(injector.getInstance(Decorator.class).decorated);
-        assertSame(injector.getInstance(TestCommand.class), injector.getInstance(TestCommand.class));
-        final var sender = new Sender();
-        manager.commandExecutor().executeCommand(sender, "echo hello").join();
-        assertEquals("hello:injected", sender.result);
-        assertTrue(module.onDisable(plugin));
+    private static @NotNull CommandManager<Sender> manager(final @NotNull TestPlugin plugin) {
+        return plugin.getInjector().getInstance(Key.get(new TypeLiteral<CommandManager<Sender>>() {}));
     }
 
-    static final class Sender {
+    public static final class Sender {
         @NotNull
         String result;
     }
 
-    record Value(@NotNull String text) {}
+    public record Value(@NotNull String text) {}
 
-    record InjectedValue(@NotNull String text) {}
+    public record InjectedValue(@NotNull String text) {}
 
-    static final class TestModule extends CommandModule<Sender> {
-        void activate(final Class<?> @NotNull ... components) {
-            activeComponents.addAll(List.of(components));
-        }
-
+    @ModuleComponent
+    @SyncLoading
+    public static final class TestModule extends CommandModule<Sender> {
+        @Provides
+        @Singleton
         @NotNull
-        SenderMapper<Integer, Sender> selectMapper(
-                final com.google.inject.@NotNull Injector injector,
-                final @NotNull SenderMapper<Integer, Sender> fallback) {
-            return senderMapper(injector, fallback);
+        CommandManager<Sender> commandManager() {
+            return new TestManager();
         }
+
+        @Provides
+        @Singleton
+        @NotNull
+        AnnotationParser<Sender> annotationParser(final @NotNull CommandManager<Sender> manager) {
+            return new AnnotationParser<>(manager, Sender.class);
+        }
+    }
+
+    @CommandComponent
+    public static final class LifecycleCommand {
+        private final @NotNull List<String> events = new ArrayList<>();
+
+        @OnEnable
+        public void enable() {
+            events.add("enable");
+        }
+
+        @OnReload
+        public void reload() {
+            events.add("reload");
+        }
+
+        @OnDisable
+        public void disable() {
+            events.add("disable");
+        }
+
+        @RepeatingTask(every = "5", unit = "SECONDS")
+        public void refresh() {}
+    }
+
+    public static final class DiscardOnEnable implements ComponentInterceptor {
+        @Override
+        public @NotNull ComponentDecision decide(
+                final @NotNull ComponentPhase phase, final @NotNull ComponentContext context) {
+            return phase == ComponentPhase.ENABLE ? ComponentDecision.DISCARD : ComponentDecision.CONTINUE;
+        }
+    }
+
+    @CommandComponent
+    @InterceptedBy(DiscardOnEnable.class)
+    public static final class DiscardedCommand {
+        @Command("discarded")
+        public void discarded(final @NotNull Sender sender) {}
+    }
+
+    @CommandComponent
+    @RequiresExpr("false")
+    public static final class HiddenCommand {
+        @Command("hidden")
+        public void hidden(final @NotNull Sender sender) {}
     }
 
     static final class TestManager extends CommandManager<Sender> {
