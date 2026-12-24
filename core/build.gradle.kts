@@ -1,7 +1,9 @@
-plugins { `java-library` }
+plugins {
+    id("winter.command-conventions")
+}
 
 dependencies {
-    api("com.thewinterframework:core:${property("winterVersion")}")
-    api("org.incendo:cloud-core:${property("cloudVersion")}")
-    api("org.incendo:cloud-annotations:${property("cloudVersion")}")
+    api(libs.winter.core)
+    api(libs.cloud.core)
+    api(libs.cloud.annotations)
 }

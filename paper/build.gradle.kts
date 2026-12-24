@@ -1,17 +1,23 @@
-plugins { `java-library` }
+plugins {
+    id("winter.command-platform-conventions")
+}
 
 dependencies {
     api(project(":command-core"))
-    api("org.incendo:cloud-paper:${property("cloudMinecraftVersion")}")
-    compileOnlyApi("com.thewinterframework:paper:${property("winterVersion")}")
+    api(libs.cloud.paper)
+    compileOnlyApi(libs.winter.paper)
 
-    compileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
-    annotationProcessor("com.google.auto.service:auto-service:1.1.1")
-
-    testImplementation("com.thewinterframework:paper:${property("winterVersion")}")
-    testImplementation("io.papermc.paper:paper-api:${property("paperVersion")}")
+    testImplementation(libs.winter.paper)
+    testImplementation(libs.paper)
 }
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+    toolchain {
+        // Paper 26 requires a newer Java than the other modules.
+        languageVersion =
+            JavaLanguageVersion.of(
+                libs.versions.java.paper
+                    .get(),
+            )
+    }
 }

@@ -12,26 +12,31 @@ import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.paper.PaperCommandManager;
 import org.incendo.cloud.paper.util.sender.PaperSimpleSenderMapper;
 import org.incendo.cloud.paper.util.sender.Source;
+import org.jetbrains.annotations.NotNull;
 
 /** Winter command integration using Cloud's Paper sender wrappers. */
 @SyncLoading
 public final class PaperCommandModule extends CommandModule<Source> {
     @Provides
     @Singleton
-    PaperCommandManager<Source> paperCommandManager(final JavaPlugin plugin, final Injector injector) {
+    @NotNull
+    PaperCommandManager<Source> paperCommandManager(
+            final @NotNull JavaPlugin plugin, final @NotNull Injector injector) {
         return PaperCommandManager.builder(senderMapper(injector, PaperSimpleSenderMapper.simpleSenderMapper()))
                 .executionCoordinator(ExecutionCoordinator.simpleCoordinator())
                 .buildOnEnable(plugin);
     }
 
     @Provides
-    CommandManager<Source> commandManager(final PaperCommandManager<Source> commandManager) {
+    @NotNull
+    CommandManager<Source> commandManager(final @NotNull PaperCommandManager<Source> commandManager) {
         return commandManager;
     }
 
     @Provides
     @Singleton
-    AnnotationParser<Source> annotationParser(final PaperCommandManager<Source> commandManager) {
+    @NotNull
+    AnnotationParser<Source> annotationParser(final @NotNull PaperCommandManager<Source> commandManager) {
         return new AnnotationParser<>(commandManager, Source.class);
     }
 }

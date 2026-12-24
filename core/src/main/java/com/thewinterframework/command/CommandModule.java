@@ -13,29 +13,37 @@ import com.thewinterframework.plugin.module.PluginModule;
 import com.thewinterframework.wire.module.AbstractProcessorModule;
 import io.leangen.geantyref.GenericTypeReflector;
 import io.leangen.geantyref.TypeToken;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.incendo.cloud.injection.ParameterInjector;
 import org.incendo.cloud.parser.ArgumentParser;
 import org.incendo.cloud.parser.ParserDescriptor;
-
-import java.util.Comparator;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Shared component registration, specialized by each platform's sender type.
+ *
  * @param <C> the command sender type
  */
 public abstract class CommandModule<C> extends AbstractProcessorModule {
-    @Inject private CommandManager<C> commandManager;
-    @Inject private CommandConfigurationRegistrar<C> configurationRegistrar;
-    @Inject private AnnotationParser<C> annotationParser;
-    @Inject private Injector injector;
+    @Inject
+    private @NotNull CommandManager<C> commandManager;
 
-    private final Set<Class<?>> toParse = new LinkedHashSet<>();
+    @Inject
+    private @NotNull CommandConfigurationRegistrar<C> configurationRegistrar;
+
+    @Inject
+    private @NotNull AnnotationParser<C> annotationParser;
+
+    @Inject
+    private @NotNull Injector injector;
+
+    private final @NotNull Set<Class<?>> toParse = new LinkedHashSet<>();
 
     protected CommandModule() {
         super(CommandComponent.class);
@@ -43,26 +51,26 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
 
     /** Commands may use any component, so they are created and registered once components are enabled. */
     @Override
-    public List<Class<? extends PluginModule>> depends(final WinterPlugin plugin) {
+    public @NotNull List<Class<? extends PluginModule>> depends(final @NotNull WinterPlugin plugin) {
         return List.of(ComponentModule.class);
     }
 
     @Override
-    public void configure(final Binder binder) {
+    public void configure(final @NotNull Binder binder) {
         binder.bindScope(CommandComponent.class, Scopes.SINGLETON);
     }
 
     /**
      * Selects a component sender mapper, falling back to the platform default.
+     *
      * @param injector the plugin injector
      * @param fallback the platform mapper
      * @param <N> the native platform sender type
      * @return the selected mapper
      */
     @SuppressWarnings("unchecked")
-    protected final <N> SenderMapper<N, C> senderMapper(
-            final Injector injector, final SenderMapper<N, C> fallback
-    ) {
+    protected final <N> @NotNull SenderMapper<N, C> senderMapper(
+            final @NotNull Injector injector, final @NotNull SenderMapper<N, C> fallback) {
         return activeComponents.stream()
                 .filter(SenderMapper.class::isAssignableFrom)
                 .sorted(Comparator.comparing(Class::getName))
@@ -73,17 +81,18 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
 
     @Override
     @SuppressWarnings("unchecked")
-    protected void enableComponent(final WinterPlugin plugin, final Class<?> componentClass) {
+    protected void enableComponent(final @NotNull WinterPlugin plugin, final @NotNull Class<?> componentClass) {
         final var component = injector.getInstance(componentClass);
         if (component instanceof ArgumentParser<?, ?> parser) {
             final var type = componentType(componentClass, ArgumentParser.class);
-            commandManager.parserRegistry().registerParser(
-                    ParserDescriptor.of((ArgumentParser<C, Object>) parser, type));
+            commandManager
+                    .parserRegistry()
+                    .registerParser(ParserDescriptor.of((ArgumentParser<C, Object>) parser, type));
         }
         if (component instanceof ParameterInjector<?, ?> parameterInjector) {
             final var type = componentType(componentClass, ParameterInjector.class);
-            commandManager.parameterInjectorRegistry().registerInjector(
-                    type, (ParameterInjector<C, Object>) parameterInjector);
+            commandManager.parameterInjectorRegistry().registerInjector(type, (ParameterInjector<C, Object>)
+                    parameterInjector);
         }
         if (component instanceof CommandManagerConfiguration<?> configuration) {
             configurationRegistrar.register((CommandManagerConfiguration<C>) configuration);
@@ -95,7 +104,7 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
     }
 
     @Override
-    public boolean onEnable(final WinterPlugin plugin) throws Exception {
+    public boolean onEnable(final @NotNull WinterPlugin plugin) throws Exception {
         super.onEnable(plugin);
         configurationRegistrar.configure(commandManager);
         for (final var componentClass : toParse) {
@@ -105,7 +114,7 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
     }
 
     @Override
-    public boolean onDisable(final WinterPlugin plugin) throws Exception {
+    public boolean onDisable(final @NotNull WinterPlugin plugin) throws Exception {
         try {
             toParse.clear();
             configurationRegistrar.clear();
@@ -116,11 +125,12 @@ public abstract class CommandModule<C> extends AbstractProcessorModule {
     }
 
     @SuppressWarnings("unchecked")
-    private static TypeToken<Object> componentType(final Class<?> componentClass, final Class<?> role) {
+    private static @NotNull TypeToken<Object> componentType(
+            final @NotNull Class<?> componentClass, final @NotNull Class<?> role) {
         final var type = GenericTypeReflector.getTypeParameter(componentClass, role.getTypeParameters()[1]);
         if (type == null) {
-            throw new IllegalArgumentException("Missing generic type for " + role.getSimpleName()
-                    + " on " + componentClass.getName());
+            throw new IllegalArgumentException(
+                    "Missing generic type for " + role.getSimpleName() + " on " + componentClass.getName());
         }
         return (TypeToken<Object>) TypeToken.get(type);
     }

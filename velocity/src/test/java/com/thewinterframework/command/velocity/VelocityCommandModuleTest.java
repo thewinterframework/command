@@ -1,22 +1,29 @@
 package com.thewinterframework.command.velocity;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.google.inject.Guice;
 import com.google.inject.Key;
 import com.google.inject.TypeLiteral;
+import com.thewinterframework.velocity.VelocityWinterPlugin;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.event.EventManager;
+import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.plugin.PluginContainer;
 import com.velocitypowered.api.plugin.PluginManager;
-import com.thewinterframework.velocity.VelocityWinterPlugin;
 import com.velocitypowered.api.proxy.ProxyServer;
+import java.util.Optional;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.incendo.cloud.velocity.VelocityCommandManager;
 import org.junit.jupiter.api.Test;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class VelocityCommandModuleTest {
     @Test
@@ -45,6 +52,6 @@ class VelocityCommandModuleTest {
         assertSame(sender, manager.senderMapper().reverse(sender));
         when(sender.hasPermission("command.test")).thenReturn(true);
         assertTrue(manager.hasPermission(sender, "command.test"));
-        verify(eventManager).register(eq(plugin), eq(com.velocitypowered.api.event.player.ServerPreConnectEvent.class), any());
+        verify(eventManager).register(eq(plugin), eq(ServerPreConnectEvent.class), any());
     }
 }

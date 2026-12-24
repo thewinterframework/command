@@ -1,11 +1,18 @@
 package com.thewinterframework.command;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.google.inject.Guice;
 import com.google.inject.TypeLiteral;
 import com.thewinterframework.command.config.CommandManagerConfiguration;
 import com.thewinterframework.command.decorator.AnnotationParserDecorator;
 import com.thewinterframework.component.ComponentModule;
 import com.thewinterframework.plugin.WinterPlugin;
+import java.util.List;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
 import org.incendo.cloud.annotations.AnnotationParser;
@@ -18,13 +25,9 @@ import org.incendo.cloud.injection.ParameterInjector;
 import org.incendo.cloud.internal.CommandRegistrationHandler;
 import org.incendo.cloud.parser.ArgumentParseResult;
 import org.incendo.cloud.parser.ArgumentParser;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.slf4j.helpers.NOPLogger;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class CommandModuleTest {
     @Test
@@ -48,7 +51,8 @@ class CommandModuleTest {
         final var manager = new TestManager();
         final var parser = new AnnotationParser<>(manager, Sender.class);
         final var module = new TestModule();
-        module.activate(ValueParser.class, ValueInjector.class, Configuration.class, Decorator.class, TestCommand.class);
+        module.activate(
+                ValueParser.class, ValueInjector.class, Configuration.class, Decorator.class, TestCommand.class);
         final var injector = Guice.createInjector(module, binder -> {
             binder.bind(new TypeLiteral<CommandManager<Sender>>() {}).toInstance(manager);
             binder.bind(new TypeLiteral<AnnotationParser<Sender>>() {}).toInstance(parser);
@@ -68,29 +72,52 @@ class CommandModuleTest {
         assertTrue(module.onDisable(plugin));
     }
 
-    static final class Sender { String result; }
-    record Value(String text) {}
-    record InjectedValue(String text) {}
+    static final class Sender {
+        @NotNull
+        String result;
+    }
+
+    record Value(@NotNull String text) {}
+
+    record InjectedValue(@NotNull String text) {}
 
     static final class TestModule extends CommandModule<Sender> {
-        void activate(final Class<?>... components) { activeComponents.addAll(List.of(components)); }
-        SenderMapper<Integer, Sender> selectMapper(final com.google.inject.Injector injector,
-                                                   final SenderMapper<Integer, Sender> fallback) {
+        void activate(final Class<?> @NotNull ... components) {
+            activeComponents.addAll(List.of(components));
+        }
+
+        @NotNull
+        SenderMapper<Integer, Sender> selectMapper(
+                final com.google.inject.@NotNull Injector injector,
+                final @NotNull SenderMapper<Integer, Sender> fallback) {
             return senderMapper(injector, fallback);
         }
     }
 
     static final class TestManager extends CommandManager<Sender> {
         TestManager() {
-            super(ExecutionCoordinator.simpleCoordinator(), CommandRegistrationHandler.nullCommandRegistrationHandler());
+            super(
+                    ExecutionCoordinator.simpleCoordinator(),
+                    CommandRegistrationHandler.nullCommandRegistrationHandler());
         }
-        @Override public boolean hasPermission(final Sender sender, final String permission) { return true; }
+
+        @Override
+        public boolean hasPermission(final @NotNull Sender sender, final @NotNull String permission) {
+            return true;
+        }
     }
 
     @CommandComponent
     public static final class CustomMapper implements SenderMapper<Integer, Sender> {
-        @Override public Sender map(final Integer nativeSender) { return new Sender(); }
-        @Override public Integer reverse(final Sender sender) { return 0; }
+        @Override
+        public @NotNull Sender map(final @NotNull Integer nativeSender) {
+            return new Sender();
+        }
+
+        @Override
+        public @NotNull Integer reverse(final @NotNull Sender sender) {
+            return 0;
+        }
     }
 
     // Inheritance verifies that generic extension types survive extraction into the shared module.
@@ -99,7 +126,8 @@ class CommandModuleTest {
     @CommandComponent
     public static final class ValueParser extends BaseParser<Value> {
         @Override
-        public ArgumentParseResult<Value> parse(final CommandContext<Sender> context, final CommandInput input) {
+        public @NotNull ArgumentParseResult<Value> parse(
+                final @NotNull CommandContext<Sender> context, final @NotNull CommandInput input) {
             return ArgumentParseResult.success(new Value(input.readString()));
         }
     }
@@ -107,7 +135,9 @@ class CommandModuleTest {
     @CommandComponent
     public static final class ValueInjector implements ParameterInjector<Sender, InjectedValue> {
         @Override
-        public InjectedValue create(final CommandContext<Sender> context, final org.incendo.cloud.util.annotation.AnnotationAccessor annotations) {
+        public @NotNull InjectedValue create(
+                final @NotNull CommandContext<Sender> context,
+                final org.incendo.cloud.util.annotation.@NotNull AnnotationAccessor annotations) {
             return new InjectedValue("injected");
         }
     }
@@ -115,19 +145,30 @@ class CommandModuleTest {
     @CommandComponent
     public static final class Configuration implements CommandManagerConfiguration<Sender> {
         boolean configured;
-        @Override public void configure(final CommandManager<Sender> manager) { configured = true; }
+
+        @Override
+        public void configure(final @NotNull CommandManager<Sender> manager) {
+            configured = true;
+        }
     }
 
     @CommandComponent
     public static final class Decorator implements AnnotationParserDecorator<Sender> {
         boolean decorated;
-        @Override public void decorate(final AnnotationParser<Sender> parser) { decorated = true; }
+
+        @Override
+        public void decorate(final @NotNull AnnotationParser<Sender> parser) {
+            decorated = true;
+        }
     }
 
     @CommandComponent
     public static final class TestCommand {
         @Command("echo <value>")
-        public void echo(final Sender sender, @Argument("value") final Value value, final InjectedValue injected) {
+        public void echo(
+                final @NotNull Sender sender,
+                @Argument("value") final @NotNull Value value,
+                final @NotNull InjectedValue injected) {
             sender.result = value.text() + ":" + injected.text();
         }
     }
